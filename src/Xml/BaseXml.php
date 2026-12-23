@@ -38,25 +38,16 @@ abstract class BaseXml {
 	 * Экранирует excel utf-8 символы
 	 */
 	protected function prepareText(string $text): string {
+		// Экранирование последовательностей Excel
 		$text = preg_replace('/_x\d{4}_/', '_x005F$0', $text);
-		$preparedText = "";
 
-		for ($i = 0; $i < mb_strlen($text); $i++) {
-			$chr = mb_substr($text, $i, 1);
-			$ord = ord($chr[0]);
-
-			$encode = true;
-			if (strlen($chr) > 1) $encode = false;
-			if ($encode && $ord > 0x8 && $ord < 0xb) $encode = false;
-			if ($encode && $ord > 0xc && $ord < 0xe) $encode = false;
-			if ($encode && $ord > 0x1f && $ord < 0x7f) $encode = false;
-			if ($encode && $ord > 0x9f) $encode = false;
-
-			if ($encode)
-				$preparedText .= sprintf("_x%04x_", $ord);
-				else $preparedText .= $chr;
-		}
-
-		return $preparedText;
+		// Экранирование управляющих символов
+		return preg_replace_callback(
+			'/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/',
+			static function (array $matches): string {
+				return sprintf('_x%04x_', ord($matches[0]));
+			},
+			$text
+		);
 	}
 }
